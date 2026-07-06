@@ -36,24 +36,28 @@ Route::get('/dashboard', function () {
     $tugasQuery = \App\Models\Tugas::with(['mataPelajaran', 'guru', 'pertanyaan']);
 
     if ($role === 'Guru') {
-        $materiQuery->where('user_id', $user->id);
-        $tugasQuery->where('user_id', $user->id);
+        // Guru sees materi/tugas for any subject they are the assigned teacher of
+        $teacherSubjectIds = $subjects->pluck('id');
+        $materiQuery->whereIn('subject_id', $teacherSubjectIds);
+        $tugasQuery->whereIn('subject_id', $teacherSubjectIds);
     } elseif ($role === 'Siswa') {
         $approvedSubjectIds = $enrolledSubjects->where('pivot.is_approved', true)->pluck('id');
         $materiQuery->whereIn('subject_id', $approvedSubjectIds);
         $tugasQuery->whereIn('subject_id', $approvedSubjectIds);
     }
     $materi = $materiQuery->get();
-    $tugas = $tugasQuery->get();
+    $tugas = $tugasQuery->latest()->get();
 
     // 4. Student submissions (for Guru/Admin)
-    $submissions = [];
+    $submissions = collect();
     if ($role === 'Guru') {
-        $submissions = \App\Models\Pengumpulan::whereHas('assignment', function ($q) use ($user) {
-            $q->where('user_id', $user->id);
-        })->with(['assignment', 'user'])->get();
+        // Guru sees all submissions for assignments in subjects they teach
+        $teacherSubjectIds = $subjects->pluck('id');
+        $submissions = \App\Models\Pengumpulan::whereHas('assignment', function ($q) use ($teacherSubjectIds) {
+            $q->whereIn('subject_id', $teacherSubjectIds);
+        })->with(['assignment.mataPelajaran', 'user'])->latest()->get();
     } elseif ($role === 'Admin') {
-        $submissions = \App\Models\Pengumpulan::with(['assignment', 'user'])->get();
+        $submissions = \App\Models\Pengumpulan::with(['assignment.mataPelajaran', 'user'])->latest()->get();
     }
 
     // Student's own submissions (to display scores/submission status)
@@ -83,9 +87,8 @@ Route::get('/dashboard', function () {
     $users = collect();
     $roles = collect();
     if ($role === 'Admin') {
-        $sortOrder = request('sort_name') === 'desc' ? 'desc' : 'asc';
         $users = \App\Models\User::with(['role', 'kelas', 'taughtMataPelajarans'])
-            ->orderBy('name', $sortOrder)
+            ->orderBy('name', 'asc')
             ->get();
         $roles = \App\Models\Role::all();
     }
@@ -239,6 +242,37 @@ Route::middleware('auth')->group(function () {
         return redirect()->back()->with('status', 'material-uploaded');
     })->name('web.materi.store');
 
+    // 3b. Update Materi (Admin/Guru who owns it)
+    Route::put('/web/materi/{materi}', function (Request $request, \App\Models\Materi $materi) {
+        $userRole = auth()->user()->role?->role_name;
+        if ($userRole !== 'Admin' && ($userRole !== 'Guru' || $materi->user_id !== auth()->id())) {
+            abort(403);
+        }
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'subject_id' => 'required|exists:mata_pelajarans,id',
+        ]);
+
+        $materi->update([
+            'title' => $request->title,
+            'subject_id' => $request->subject_id,
+        ]);
+
+        return redirect()->back()->with('status', 'material-updated');
+    })->name('web.materi.update');
+
+    // 3c. Delete Materi (Admin/Guru who owns it)
+    Route::delete('/web/materi/{materi}', function (\App\Models\Materi $materi) {
+        $userRole = auth()->user()->role?->role_name;
+        if ($userRole !== 'Admin' && ($userRole !== 'Guru' || $materi->user_id !== auth()->id())) {
+            abort(403);
+        }
+        // Delete the file from storage too
+        \Illuminate\Support\Facades\Storage::disk('public')->delete($materi->file_path);
+        $materi->delete();
+        return redirect()->back()->with('status', 'material-deleted');
+    })->name('web.materi.destroy');
+
     // 4. Create Tugas (Admin/Guru)
     Route::post('/web/tugas', function (Request $request) {
         if (!in_array(auth()->user()->role?->role_name, ['Admin', 'Guru'])) {
@@ -278,6 +312,37 @@ Route::middleware('auth')->group(function () {
 
         return redirect()->back()->with('status', 'task-created');
     })->name('web.tugas.store');
+
+    // 4b. Update Tugas (Admin/Guru who owns it)
+    Route::put('/web/tugas/{tugas}', function (Request $request, \App\Models\Tugas $tugas) {
+        $userRole = auth()->user()->role?->role_name;
+        if ($userRole !== 'Admin' && ($userRole !== 'Guru' || $tugas->user_id !== auth()->id())) {
+            abort(403);
+        }
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'required|string',
+            'due_date' => 'required|date',
+        ]);
+
+        $tugas->update([
+            'title' => $request->title,
+            'description' => $request->description,
+            'due_date' => $request->due_date,
+        ]);
+
+        return redirect()->back()->with('status', 'task-updated');
+    })->name('web.tugas.update');
+
+    // 4c. Delete Tugas (Admin/Guru who owns it)
+    Route::delete('/web/tugas/{tugas}', function (\App\Models\Tugas $tugas) {
+        $userRole = auth()->user()->role?->role_name;
+        if ($userRole !== 'Admin' && ($userRole !== 'Guru' || $tugas->user_id !== auth()->id())) {
+            abort(403);
+        }
+        $tugas->delete();
+        return redirect()->back()->with('status', 'task-deleted');
+    })->name('web.tugas.destroy');
 
     // 5. Submit Tugas / Quiz (Student)
     Route::post('/web/submissions', function (Request $request) {

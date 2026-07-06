@@ -229,14 +229,14 @@
                                             </span>
                                         @endif
                                     @elseif($role === 'Admin' || $role === 'Guru')
-                                        <div class="inline-flex gap-2.5">
-                                            <button @click="editSubject = { id: '{{ $sub->id }}', subject_name: '{{ addslashes($sub->subject_name) }}', deskripsi: '{{ addslashes($sub->deskripsi) }}', user_id: '{{ $sub->user_id ?? '' }}', class_id: '{{ $sub->class_id ?? '' }}' }; openModal = 'edit-mapel'" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                                        <div class="flex items-center gap-2">
+                                            <button @click="editSubject = { id: '{{ $sub->id }}', subject_name: '{{ addslashes($sub->subject_name) }}', deskripsi: '{{ addslashes($sub->deskripsi) }}', user_id: '{{ $sub->user_id ?? '' }}', class_id: '{{ $sub->class_id ?? '' }}' }; openModal = 'edit-mapel'" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
                                                 Edit
                                             </button>
                                             <form action="/web/mata-pelajaran/{{ $sub->id }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus mata pelajaran ini?')" class="inline">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+                                                <button type="submit" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition">
                                                     Hapus
                                                 </button>
                                             </form>
@@ -281,13 +281,64 @@
                                     <h4 class="font-semibold text-lg text-slate-800 dark:text-slate-200 mt-3">{{ $mat->title }}</h4>
                                 </div>
 
-                                <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+                                <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
                                     <a href="{{ asset('storage/' . $mat->file_path) }}" target="_blank" class="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 flex items-center gap-1 transition">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                        Lihat Materi
+                                        Lihat
                                     </a>
+                                    @if($role === 'Guru' || $role === 'Admin')
+                                        <div class="flex items-center gap-2">
+                                            <button @click="openModal = 'edit-materi-{{ $mat->id }}'" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                                                Edit
+                                            </button>
+                                            <form action="{{ route('web.materi.destroy', $mat->id) }}" method="POST" onsubmit="return confirm('Hapus materi ini? File akan ikut dihapus.')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
+
+                            {{-- Edit Materi Modal (per-card, inline) --}}
+                            @if($role === 'Guru' || $role === 'Admin')
+                                <div x-show="openModal === 'edit-materi-{{ $mat->id }}'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-sm" x-cloak>
+                                    <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4">
+                                        <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+                                            <h4 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Edit Materi</h4>
+                                            <button @click="openModal = null" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">&times;</button>
+                                        </div>
+                                        <form action="{{ route('web.materi.update', $mat->id) }}" method="POST" class="space-y-4">
+                                            @csrf
+                                            @method('PUT')
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Pilih Mata Pelajaran</label>
+                                                <select name="subject_id" required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-950 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                                    <option value="">-- Pilih Mata Pelajaran --</option>
+                                                    @foreach($subjects as $sub)
+                                                        <option value="{{ $sub->id }}" {{ $mat->subject_id == $sub->id ? 'selected' : '' }}>{{ $sub->subject_name }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Judul Materi</label>
+                                                <input type="text" name="title" required value="{{ $mat->title }}" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-950 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                            </div>
+                                            <div class="flex justify-end gap-2 pt-2">
+                                                <button type="button" @click="openModal = null" class="px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                                                    Batal
+                                                </button>
+                                                <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition shadow-sm">
+                                                    Simpan
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            @endif
                         @empty
                             <div class="col-span-full py-12 text-center border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl text-slate-400 dark:text-slate-500">
                                 Belum ada materi ajar diunggah.
@@ -365,17 +416,71 @@
                                 <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/80">
                                     @if($role === 'Siswa')
                                         @if($t->type === 'tugas_file')
-                                            <form action="{{ route('web.submissions.store') }}" method="POST" enctype="multipart/form-data" class="space-y-2">
-                                                @csrf
-                                                <input type="hidden" name="assignment_id" value="{{ $t->id }}">
-                                                <label class="block text-xs font-medium text-slate-400 dark:text-slate-500">Kirim Jawaban (PDF/ZIP):</label>
-                                                <div class="flex gap-2">
-                                                    <input type="file" name="file" required class="block w-full text-xs text-slate-500 dark:text-slate-400 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-300 hover:file:bg-slate-200 dark:hover:file:bg-slate-700 border border-slate-200 dark:border-slate-800 rounded-lg p-1 bg-white dark:bg-slate-900">
-                                                    <button type="submit" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-semibold transition">
-                                                        Kirim
-                                                    </button>
+                                            @if($submittedFile || $grade !== null)
+                                                {{-- Already submitted: show success state --}}
+                                                <div class="flex items-center justify-center gap-2 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40">
+                                                    <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                    <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">File Telah Dikumpulkan</span>
                                                 </div>
-                                            </form>
+                                            @else
+                                                {{-- Not yet submitted: show form with confirmation modal --}}
+                                                <div x-data="{ confirmFile: false, selectedFileName: '' }">
+                                                    {{-- Trigger area --}}
+                                                    <div x-show="!confirmFile" class="space-y-2">
+                                                        <label class="block text-xs font-medium text-slate-400 dark:text-slate-500">Kirim Jawaban (PDF/ZIP):</label>
+                                                        <div class="flex gap-2">
+                                                            <input type="file" id="file-{{ $t->id }}"
+                                                                @change="selectedFileName = $event.target.files[0]?.name || ''"
+                                                                class="block w-full text-xs text-slate-500 dark:text-slate-400 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-300 hover:file:bg-slate-200 dark:hover:file:bg-slate-700 border border-slate-200 dark:border-slate-800 rounded-lg p-1 bg-white dark:bg-slate-900">
+                                                            <button type="button"
+                                                                @click="if (!selectedFileName) { alert('Pilih file terlebih dahulu.'); return; } confirmFile = true"
+                                                                class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-semibold transition flex-shrink-0">
+                                                                Kirim
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    {{-- Confirmation modal --}}
+                                                    <div x-show="confirmFile" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-sm" x-cloak>
+                                                        <div class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4">
+                                                            <div class="flex flex-col items-center text-center gap-3">
+                                                                <div class="p-3 rounded-full bg-indigo-50 dark:bg-indigo-950/30">
+                                                                    <svg class="w-6 h-6 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                                </div>
+                                                                <h4 class="font-semibold text-slate-900 dark:text-slate-100 text-base">Konfirmasi Pengumpulan</h4>
+                                                                <p class="text-sm text-slate-500 dark:text-slate-400">
+                                                                    Yakin ingin mengumpulkan file<br>
+                                                                    <strong class="text-slate-700 dark:text-slate-300 break-all" x-text="'«' + selectedFileName + '»'"></strong>?
+                                                                </p>
+                                                                <p class="text-xs text-rose-500 dark:text-rose-400 font-medium">Tindakan ini tidak bisa dibatalkan.</p>
+                                                            </div>
+                                                            <form action="{{ route('web.submissions.store') }}" method="POST" enctype="multipart/form-data" id="submit-form-{{ $t->id }}">
+                                                                @csrf
+                                                                <input type="hidden" name="assignment_id" value="{{ $t->id }}">
+                                                                {{-- We clone the file into the form on submit --}}
+                                                                <div class="flex gap-3">
+                                                                    <button type="button" @click="confirmFile = false"
+                                                                        class="flex-1 px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                                                                        Batal
+                                                                    </button>
+                                                                    <button type="button"
+                                                                        @click="
+                                                                            const srcInput = document.getElementById('file-{{ $t->id }}');
+                                                                            const form = document.getElementById('submit-form-{{ $t->id }}');
+                                                                            const clone = srcInput.cloneNode(true);
+                                                                            clone.name = 'file';
+                                                                            form.appendChild(clone);
+                                                                            form.submit();
+                                                                        "
+                                                                        class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition shadow-sm">
+                                                                        Ya, Kumpulkan
+                                                                    </button>
+                                                                </div>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            @endif
                                         @else
                                             @if($submittedFile || $grade !== null)
                                                 <span class="text-xs text-emerald-600 dark:text-emerald-400 italic block text-center font-medium">Kuis Telah Dikerjakan</span>
@@ -386,9 +491,56 @@
                                             @endif
                                         @endif
                                     @else
-                                        <span class="text-xs text-slate-400 dark:text-slate-500 italic block text-center">Tugas ID: #{{ $t->id }} | Dibuat oleh Anda</span>
+                                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-end gap-2">
+                                            <button @click="openModal = 'edit-tugas-{{ $t->id }}'" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                                                Edit
+                                            </button>
+                                            <form action="{{ route('web.tugas.destroy', $t->id) }}" method="POST" onsubmit="return confirm('Hapus tugas ini? Semua jawaban siswa juga akan dihapus.')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        </div>
                                     @endif
                                 </div>
+
+                                {{-- Edit Tugas Modal (per-card, inline) --}}
+                                @if($role === 'Guru' || $role === 'Admin')
+                                    <div x-show="openModal === 'edit-tugas-{{ $t->id }}'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-sm" x-cloak>
+                                        <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4">
+                                            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+                                                <h4 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Edit Tugas</h4>
+                                                <button @click="openModal = null" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">&times;</button>
+                                            </div>
+                                            <form action="{{ route('web.tugas.update', $t->id) }}" method="POST" class="space-y-4">
+                                                @csrf
+                                                @method('PUT')
+                                                <div>
+                                                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Judul Tugas</label>
+                                                    <input type="text" name="title" required value="{{ $t->title }}" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-950 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Deskripsi / Petunjuk</label>
+                                                    <textarea name="description" required rows="3" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-950 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">{{ $t->description }}</textarea>
+                                                </div>
+                                                <div>
+                                                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Tenggat Waktu</label>
+                                                    <input type="date" name="due_date" required value="{{ date('Y-m-d', strtotime($t->due_date)) }}" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-950 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                                </div>
+                                                <div class="flex justify-end gap-2 pt-2">
+                                                    <button type="button" @click="openModal = null" class="px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                                                        Batal
+                                                    </button>
+                                                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition shadow-sm">
+                                                        Simpan
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                @endif
 
                                 @if($role === 'Siswa' && $isClassMember && $t->type === 'kuis' && !$submittedFile && $grade === null)
                                     <!-- Do Quiz Modal -->
@@ -420,13 +572,27 @@
                                                     </div>
                                                 @endforeach
                                                 
-                                                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                                    <button type="button" @click="openModal = null" class="px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                                                        Batal
-                                                    </button>
-                                                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition shadow-sm">
-                                                        Submit Kuis
-                                                    </button>
+                                                <div x-data="{ quizConfirm: false }" class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                                                    <div x-show="!quizConfirm" class="flex justify-end gap-2">
+                                                        <button type="button" @click="openModal = null" class="px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                                                            Batal
+                                                        </button>
+                                                        <button type="button" @click="quizConfirm = true" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition shadow-sm">
+                                                            Submit Kuis
+                                                        </button>
+                                                    </div>
+                                                    <div x-show="quizConfirm" x-cloak class="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 rounded-xl space-y-3">
+                                                        <p class="text-sm font-semibold text-amber-800 dark:text-amber-300 text-center">Yakin ingin mengumpulkan jawaban kuis ini?</p>
+                                                        <p class="text-xs text-amber-600 dark:text-amber-400 text-center">Jawaban tidak dapat diubah setelah dikumpulkan.</p>
+                                                        <div class="flex gap-3">
+                                                            <button type="button" @click="quizConfirm = false" class="flex-1 px-4 py-2 border border-amber-200 dark:border-amber-800/40 text-amber-700 dark:text-amber-400 rounded-xl text-sm font-medium hover:bg-amber-100 dark:hover:bg-amber-950/50 transition">
+                                                                Kembali
+                                                            </button>
+                                                            <button type="submit" class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition shadow-sm">
+                                                                Ya, Kumpulkan
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </form>
                                         </div>
@@ -443,76 +609,94 @@
 
                 <!-- Tab 4: Penilaian (Guru/Admin only) -->
                 @if($role === 'Guru' || $role === 'Admin')
-                    <div x-show="activeTab === 'penilaian'" class="space-y-6" x-cloak>
-                        <h3 class="font-display font-bold text-xl text-slate-900 dark:text-slate-100">Penilaian Tugas Siswa</h3>
+                    <div x-show="activeTab === 'penilaian'"
+                         x-data="{ filterSubject: 'all' }"
+                         class="space-y-5" x-cloak>
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <h3 class="font-display font-bold text-xl text-slate-900 dark:text-slate-100">Penilaian Tugas Siswa</h3>
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Filter Mata Pelajaran:</label>
+                                <select x-model="filterSubject" class="text-sm pl-3 pr-8 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-950 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-700 dark:text-slate-300">
+                                    <option value="all">Semua (10 Terbaru)</option>
+                                    @foreach($subjects as $sub)
+                                        <option value="{{ $sub->id }}">{{ $sub->subject_name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
 
                         <div class="bg-white/70 dark:bg-slate-900/50 rounded-2xl border border-slate-200/65 dark:border-slate-800/60 overflow-hidden shadow-sm backdrop-blur-sm">
                             <table class="w-full text-left border-collapse">
                                 <thead>
                                     <tr class="bg-slate-50 dark:bg-slate-800/40 text-slate-400 dark:text-slate-500 uppercase text-[10px] tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
-                                        <th class="py-3 px-6">Nama Siswa</th>
-                                        <th class="py-3 px-6">Judul Tugas</th>
-                                        <th class="py-3 px-6">Jawaban / Hasil</th>
-                                        <th class="py-3 px-6">Status / Nilai</th>
-                                        <th class="py-3 px-6 text-right">Aksi Penilaian</th>
+                                        <th class="py-3 px-4">Nama Siswa</th>
+                                        <th class="py-3 px-4">Mata Pelajaran</th>
+                                        <th class="py-3 px-4">Judul Tugas</th>
+                                        <th class="py-3 px-4">Jawaban</th>
+                                        <th class="py-3 px-4">Nilai</th>
+                                        <th class="py-3 px-4 text-right">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm text-slate-700 dark:text-slate-300">
+                                    @php $shown = 0; @endphp
                                     @forelse($submissions as $sub)
-                                        <tr>
-                                            <td class="py-4 px-6">
+                                        @php
+                                            $subjectId = $sub->assignment?->subject_id ?? null;
+                                            $subjectName = $sub->assignment?->mataPelajaran?->subject_name ?? '-';
+                                        @endphp
+                                        <tr
+                                            x-show="filterSubject === 'all' ? {{ $shown }} < 10 : filterSubject == '{{ $subjectId }}'"
+                                            x-cloak
+                                        >
+                                            <td class="py-3 px-4">
                                                 <div class="font-medium text-slate-900 dark:text-slate-200">{{ $sub->user?->name }}</div>
                                                 <div class="text-xs text-slate-400">{{ $sub->user?->kelas?->class_name ?? 'Tanpa Kelas' }}</div>
                                             </td>
-                                            <td class="py-4 px-6">
-                                                <div class="font-medium text-slate-850 dark:text-slate-300">{{ $sub->assignment?->title }}</div>
+                                            <td class="py-3 px-4">
+                                                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">{{ $subjectName }}</span>
+                                            </td>
+                                            <td class="py-3 px-4">
+                                                <div class="font-medium text-slate-800 dark:text-slate-300">{{ $sub->assignment?->title }}</div>
                                                 <div class="text-xs text-slate-400 font-mono capitalize">{{ str_replace('_', ' ', $sub->assignment?->type) }}</div>
                                             </td>
-                                            <td class="py-4 px-6">
+                                            <td class="py-3 px-4">
                                                 @if($sub->file_path)
-                                                    <a href="{{ asset('storage/' . $sub->file_path) }}" target="_blank" class="text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                                                        Unduh Jawaban
+                                                    <a href="{{ asset('storage/' . $sub->file_path) }}" target="_blank" class="text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 text-xs">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                                        Unduh
                                                     </a>
                                                 @else
-                                                    <span class="text-slate-450 dark:text-slate-500 text-xs italic font-medium">Kuis (Nilai Otomatis)</span>
+                                                    <span class="text-slate-400 dark:text-slate-500 text-xs italic">Kuis (Otomatis)</span>
                                                 @endif
                                             </td>
-                                            <td class="py-4 px-6">
+                                            <td class="py-3 px-4">
                                                 @if($sub->score !== null)
-                                                    <div>
-                                                        <span class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-400 font-bold border border-indigo-100 dark:border-indigo-900/30">
-                                                            {{ $sub->score }} / 100
-                                                        </span>
-                                                    </div>
+                                                    <span class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-400 font-bold border border-indigo-100 dark:border-indigo-900/30 text-sm">{{ $sub->score }}/100</span>
                                                     @if($sub->feedback)
-                                                        <div class="text-[11px] text-slate-400 mt-1 line-clamp-1" title="{{ $sub->feedback }}">
-                                                            Fdbk: {{ $sub->feedback }}
-                                                        </div>
+                                                        <div class="text-[11px] text-slate-400 mt-0.5 line-clamp-1" title="{{ $sub->feedback }}">{{ $sub->feedback }}</div>
                                                     @endif
                                                 @else
                                                     <span class="text-rose-500 font-semibold italic text-xs">Belum Dinilai</span>
                                                 @endif
                                             </td>
-                                            <td class="py-4 px-6 text-right">
+                                            <td class="py-3 px-4 text-right">
                                                 @if($sub->assignment?->type !== 'kuis')
-                                                    <form action="{{ route('web.grade') }}" method="POST" class="inline-flex items-center gap-2">
+                                                    <form action="{{ route('web.grade') }}" method="POST" class="inline-flex items-center gap-1.5">
                                                         @csrf
                                                         <input type="hidden" name="submission_id" value="{{ $sub->id }}">
-                                                        <input type="number" name="nilai" value="{{ $sub->score }}" placeholder="0-100" min="0" max="100" required class="w-16 px-2 py-1 text-xs border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 focus:ring-1 focus:ring-indigo-500">
-                                                        <input type="text" name="feedback" value="{{ $sub->feedback }}" placeholder="Catatan..." class="w-24 px-2 py-1 text-xs border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 focus:ring-1 focus:ring-indigo-500">
-                                                        <button type="submit" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs transition">
-                                                            Nilai
-                                                        </button>
+                                                        <input type="number" name="nilai" value="{{ $sub->score }}" placeholder="0-100" min="0" max="100" required class="w-14 px-2 py-1 text-xs border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 focus:ring-1 focus:ring-indigo-500">
+                                                        <input type="text" name="feedback" value="{{ $sub->feedback }}" placeholder="Catatan..." class="w-20 px-2 py-1 text-xs border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 focus:ring-1 focus:ring-indigo-500">
+                                                        <button type="submit" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition">Nilai</button>
                                                     </form>
                                                 @else
-                                                    <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium italic">Ternilai Otomatis</span>
+                                                    <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium italic">Otomatis</span>
                                                 @endif
                                             </td>
                                         </tr>
+                                        @php if($shown < 10) $shown++; @endphp
                                     @empty
                                         <tr>
-                                            <td colspan="5" class="py-8 text-center text-slate-400 dark:text-slate-500 italic">
+                                            <td colspan="6" class="py-8 text-center text-slate-400 dark:text-slate-500 italic">
                                                 Belum ada jawaban tugas yang dikirim oleh siswa.
                                             </td>
                                         </tr>
@@ -520,29 +704,19 @@
                                 </tbody>
                             </table>
                         </div>
+
+                        {{-- hint when showing all filtered --}}
+                        <p x-show="filterSubject === 'all'" class="text-xs text-slate-400 dark:text-slate-500 text-center">
+                            Menampilkan 10 pengumpulan terbaru. Pilih mata pelajaran untuk melihat semua.
+                        </p>
                     </div>
                 @endif
+
 
                 @if($role === 'Admin')
                     <!-- Tab 5: Manajemen User -->
                     <div x-show="activeTab === 'users'" x-data="{ selectedClassFilter: 'all' }" class="space-y-8" x-cloak>
                         
-                        <!-- Sorting Bar -->
-                        <div class="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-50/50 dark:bg-slate-900/20 border border-slate-200 dark:border-slate-800 rounded-2xl">
-                            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                Pengaturan Urutan Nama & Filter
-                            </div>
-                            <div class="flex items-center gap-3">
-                                <div>
-                                    <label class="text-xs text-slate-500 font-medium mr-1.5">Urutan Nama:</label>
-                                    <select onchange="const url = new URL(window.location); url.searchParams.set('sort_name', this.value); url.searchParams.set('active_tab', 'users'); window.location = url.href;" class="text-xs pl-2.5 pr-8 py-1.5 border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-950 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-700 dark:text-slate-300">
-                                        <option value="asc" {{ request('sort_name') !== 'desc' ? 'selected' : '' }}>Nama: A - Z</option>
-                                        <option value="desc" {{ request('sort_name') === 'desc' ? 'selected' : '' }}>Nama: Z - A</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-
                          <!-- 1. Administrator Section -->
                         <div class="space-y-4">
                             <div class="flex justify-between items-center">
@@ -569,15 +743,15 @@
                                                 <td class="py-4 px-6">{{ $u->email }}</td>
                                                 <td class="py-4 px-6 text-slate-450 dark:text-slate-500">{{ $u->created_at->format('d M Y') }}</td>
                                                 <td class="py-4 px-6 text-right">
-                                                    <div class="inline-flex gap-2.5 justify-end">
-                                                        <button @click="editUser = { id: '{{ $u->id }}', name: '{{ addslashes($u->name) }}', email: '{{ $u->email }}', role_id: '{{ $u->role_id }}', class_id: '{{ $u->class_id ?? '' }}', nis: '{{ $u->nis ?? '' }}', nuptk: '{{ $u->nuptk ?? '' }}' }; openModal = 'edit-user'" class="text-indigo-650 dark:text-indigo-400 hover:underline font-semibold text-xs">
+                                                    <div class="flex items-center gap-2 justify-end">
+                                                        <button @click="editUser = { id: '{{ $u->id }}', name: '{{ addslashes($u->name) }}', email: '{{ $u->email }}', role_id: '{{ $u->role_id }}', class_id: '{{ $u->class_id ?? '' }}', nis: '{{ $u->nis ?? '' }}', nuptk: '{{ $u->nuptk ?? '' }}' }; openModal = 'edit-user'" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
                                                             Edit
                                                         </button>
                                                         @if(auth()->id() !== $u->id)
                                                             <form action="/web/users/{{ $u->id }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus user ini?')" class="inline">
                                                                 @csrf
                                                                 @method('DELETE')
-                                                                <button type="submit" class="text-rose-650 dark:text-rose-455 hover:underline font-semibold text-xs">
+                                                                <button type="submit" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition">
                                                                     Hapus
                                                                  </button>
                                                             </form>
@@ -639,14 +813,14 @@
                                                 </td>
                                                 <td class="py-4 px-6 text-slate-455 dark:text-slate-500">{{ $u->created_at->format('d M Y') }}</td>
                                                 <td class="py-4 px-6 text-right">
-                                                    <div class="inline-flex gap-2.5 justify-end">
-                                                        <button @click="editUser = { id: '{{ $u->id }}', name: '{{ addslashes($u->name) }}', email: '{{ $u->email }}', role_id: '{{ $u->role_id }}', class_id: '{{ $u->class_id ?? '' }}', nis: '{{ $u->nis ?? '' }}', nuptk: '{{ $u->nuptk ?? '' }}' }; openModal = 'edit-user'" class="text-indigo-650 dark:text-indigo-400 hover:underline font-semibold text-xs">
+                                                    <div class="flex items-center gap-2 justify-end">
+                                                        <button @click="editUser = { id: '{{ $u->id }}', name: '{{ addslashes($u->name) }}', email: '{{ $u->email }}', role_id: '{{ $u->role_id }}', class_id: '{{ $u->class_id ?? '' }}', nis: '{{ $u->nis ?? '' }}', nuptk: '{{ $u->nuptk ?? '' }}' }; openModal = 'edit-user'" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
                                                             Edit
                                                         </button>
                                                         <form action="/web/users/{{ $u->id }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus user ini?')" class="inline">
                                                             @csrf
                                                             @method('DELETE')
-                                                            <button type="submit" class="text-rose-650 dark:text-rose-455 hover:underline font-semibold text-xs">
+                                                            <button type="submit" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition">
                                                                 Hapus
                                                              </button>
                                                         </form>
@@ -709,14 +883,14 @@
                                                     </span>
                                                 </td>
                                                 <td class="py-4 px-6 text-right">
-                                                    <div class="inline-flex gap-2 justify-end">
-                                                        <button @click="editUser = { id: '{{ $u->id }}', name: '{{ addslashes($u->name) }}', email: '{{ $u->email }}', role_id: '{{ $u->role_id }}', class_id: '{{ $u->class_id ?? '' }}', nis: '{{ $u->nis ?? '' }}', nuptk: '{{ $u->nuptk ?? '' }}' }; openModal = 'edit-user'" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-medium">
+                                                    <div class="flex items-center gap-2 justify-end">
+                                                        <button @click="editUser = { id: '{{ $u->id }}', name: '{{ addslashes($u->name) }}', email: '{{ $u->email }}', role_id: '{{ $u->role_id }}', class_id: '{{ $u->class_id ?? '' }}', nis: '{{ $u->nis ?? '' }}', nuptk: '{{ $u->nuptk ?? '' }}' }; openModal = 'edit-user'" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
                                                             Edit
                                                         </button>
                                                         <form action="/web/users/{{ $u->id }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus user ini?')" class="inline">
                                                             @csrf
                                                             @method('DELETE')
-                                                            <button type="submit" class="text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 font-medium">
+                                                            <button type="submit" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition">
                                                                 Hapus
                                                              </button>
                                                         </form>
@@ -765,8 +939,8 @@
                                             <td class="py-4 px-6 text-center text-slate-500 dark:text-slate-400 font-semibold">{{ $c->users_count ?? 0 }}</td>
                                             <td class="py-4 px-6 text-center text-slate-500 dark:text-slate-400 font-semibold">{{ $c->mata_pelajarans_count ?? 0 }}</td>
                                             <td class="py-4 px-6 text-right">
-                                                <div class="inline-flex gap-3 justify-end items-center">
-                                                    <div class="inline-flex gap-1">
+                                                <div class="flex items-center gap-2 justify-end">
+                                                    <div class="inline-flex gap-1 mr-1">
                                                         <form action="/web/kelas/{{ $c->id }}/move" method="POST" class="inline">
                                                             @csrf
                                                             <input type="hidden" name="direction" value="up">
@@ -782,13 +956,13 @@
                                                             </button>
                                                         </form>
                                                     </div>
-                                                    <button @click="editClass = { id: '{{ $c->id }}', class_name: '{{ addslashes($c->class_name) }}', wali_kelas_id: '{{ $c->wali_kelas_id ?? '' }}' }; openModal = 'edit-kelas'" class="text-indigo-650 dark:text-indigo-400 hover:underline font-semibold text-xs">
+                                                    <button @click="editClass = { id: '{{ $c->id }}', class_name: '{{ addslashes($c->class_name) }}', wali_kelas_id: '{{ $c->wali_kelas_id ?? '' }}' }; openModal = 'edit-kelas'" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
                                                         Edit
                                                     </button>
                                                     <form action="/web/kelas/{{ $c->id }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kelas ini? Semua siswa dan mata pelajaran di kelas ini akan dipindahkan ke kelas umum.')" class="inline">
                                                         @csrf
                                                         @method('DELETE')
-                                                        <button type="submit" class="text-rose-655 dark:text-rose-455 hover:underline font-semibold text-xs">
+                                                        <button type="submit" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition">
                                                             Hapus
                                                         </button>
                                                     </form>
@@ -998,7 +1172,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Tenggat Waktu</label>
-                                <input type="datetime-local" name="due_date" required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-955 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                <input type="date" name="due_date" required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-955 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                             </div>
                         </div>
 
