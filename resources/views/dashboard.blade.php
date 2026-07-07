@@ -34,8 +34,8 @@
         </div>
     </x-slot>
 
-    <div class="py-8" x-data="{ activeTab: (new URLSearchParams(window.location.search)).get('active_tab') || 'mapel', openModal: null, editUser: { id: '', name: '', email: '', role_id: '', class_id: '', nis: '', nuptk: '' }, editSubject: { id: '', subject_name: '', deskripsi: '', user_id: '', class_id: '' }, editClass: { id: '', class_name: '', wali_kelas_id: '' }, createRoleId: '', siswaRoleId: '{{ $roles->firstWhere('role_name', 'Siswa')?->id ?? '' }}', roles: @js($roles), classes: @js($classes) }">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="py-8" x-data="{ activeTab: (new URLSearchParams(window.location.search)).get('active_tab') || 'mapel', openModal: null, editUser: { id: '', name: '', email: '', role_id: '', class_id: '', nis: '', nuptk: '' }, editSubject: { id: '', subject_name: '', deskripsi: '', user_id: '', class_id: '' }, editKelas: { id: '', class_name: '', wali_kelas_id: '' }, createRoleId: '', siswaRoleId: '{{ $roles->firstWhere('role_name', 'Siswa')?->id ?? '' }}', roles: @js($roles), classes: @js($classes), selectedClassFilter: 'all' }">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             <!-- Session Status Alert -->
             @if (session('status'))
@@ -306,7 +306,7 @@
                             {{-- Edit Materi Modal (per-card, inline) --}}
                             @if($role === 'Guru' || $role === 'Admin')
                                 <div x-show="openModal === 'edit-materi-{{ $mat->id }}'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-sm" x-cloak>
-                                    <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4">
+                                    <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                                         <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
                                             <h4 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Edit Materi</h4>
                                             <button @click="openModal = null" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">&times;</button>
@@ -509,7 +509,7 @@
                                 {{-- Edit Tugas Modal (per-card, inline) --}}
                                 @if($role === 'Guru' || $role === 'Admin')
                                     <div x-show="openModal === 'edit-tugas-{{ $t->id }}'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-sm" x-cloak>
-                                        <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4">
+                                        <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                                             <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
                                                 <h4 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Edit Tugas</h4>
                                                 <button @click="openModal = null" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">&times;</button>
@@ -626,7 +626,8 @@
                         </div>
 
                         <div class="bg-white/70 dark:bg-slate-900/50 rounded-2xl border border-slate-200/65 dark:border-slate-800/60 overflow-hidden shadow-sm backdrop-blur-sm">
-                            <table class="w-full text-left border-collapse">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
                                 <thead>
                                     <tr class="bg-slate-50 dark:bg-slate-800/40 text-slate-400 dark:text-slate-500 uppercase text-[10px] tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
                                         <th class="py-3 px-4">Nama Siswa</th>
@@ -703,6 +704,7 @@
                                     @endforelse
                                 </tbody>
                             </table>
+                            </div>
                         </div>
 
                         {{-- hint when showing all filtered --}}
@@ -715,19 +717,20 @@
 
                 @if($role === 'Admin')
                     <!-- Tab 5: Manajemen User -->
-                    <div x-show="activeTab === 'users'" x-data="{ selectedClassFilter: 'all' }" class="space-y-8" x-cloak>
+                    <div x-show="activeTab === 'users'" class="space-y-8" x-cloak>
                         
                          <!-- 1. Administrator Section -->
                         <div class="space-y-4">
                             <div class="flex justify-between items-center">
                                 <h3 class="font-display font-bold text-lg text-slate-900 dark:text-slate-100">Daftar Administrator</h3>
-                                <button @click="createRoleId = '{{ $roles->firstWhere('role_name', 'Admin')?->id ?? '' }}'; openModal = 'create-user'" class="px-4 py-2 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold tracking-wider uppercase transition shadow-sm hover:shadow duration-150">
+                                <button type="button" @click="createRoleId = '{{ $roles->firstWhere('role_name', 'Admin')?->id ?? '' }}'; openModal = 'create-user'" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold tracking-wider uppercase transition shadow-sm hover:shadow duration-150">
                                     + Tambah Admin
                                 </button>
                             </div>
 
                             <div class="bg-white/70 dark:bg-slate-900/50 rounded-2xl border border-slate-200/65 dark:border-slate-800/60 overflow-hidden shadow-sm backdrop-blur-sm">
-                                <table class="w-full text-left border-collapse">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse">
                                     <thead>
                                         <tr class="bg-slate-50/50 dark:bg-slate-800/25 text-slate-450 dark:text-slate-500 uppercase text-[10px] tracking-wider font-semibold border-b border-slate-200/50 dark:border-slate-800/60">
                                             <th class="py-3 px-6">Nama</th>
@@ -768,6 +771,7 @@
                                         @endforelse
                                     </tbody>
                                 </table>
+                                </div>
                             </div>
                         </div>
 
@@ -775,13 +779,14 @@
                         <div class="space-y-4">
                             <div class="flex justify-between items-center">
                                 <h3 class="font-display font-bold text-lg text-slate-900 dark:text-slate-100">Daftar Guru / Pengajar</h3>
-                                <button @click="createRoleId = '{{ $roles->firstWhere('role_name', 'Guru')?->id ?? '' }}'; openModal = 'create-user'" class="px-4 py-2 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold tracking-wider uppercase transition shadow-sm hover:shadow duration-150">
+                                <button type="button" @click="createRoleId = '{{ $roles->firstWhere('role_name', 'Guru')?->id ?? '' }}'; openModal = 'create-user'" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold tracking-wider uppercase transition shadow-sm hover:shadow duration-150">
                                     + Tambah Guru
                                 </button>
                             </div>
 
                             <div class="bg-white/70 dark:bg-slate-900/50 rounded-2xl border border-slate-200/65 dark:border-slate-800/60 overflow-hidden shadow-sm backdrop-blur-sm">
-                                <table class="w-full text-left border-collapse">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse">
                                     <thead>
                                         <tr class="bg-slate-50/50 dark:bg-slate-800/25 text-slate-450 dark:text-slate-500 uppercase text-[10px] tracking-wider font-semibold border-b border-slate-200/50 dark:border-slate-800/60">
                                             <th class="py-3 px-6">Nama</th>
@@ -836,6 +841,7 @@
                                         @endforelse
                                     </tbody>
                                 </table>
+                                </div>
                             </div>
                         </div>
 
@@ -855,13 +861,14 @@
                                         @endforeach
                                     </div>
                                 </div>
-                                <button @click="createRoleId = '{{ $roles->firstWhere('role_name', 'Siswa')?->id ?? '' }}'; openModal = 'create-user'" class="px-4 py-2 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold tracking-wider uppercase transition shadow-sm hover:shadow duration-150 self-end">
+                                <button type="button" @click="createRoleId = '{{ $roles->firstWhere('role_name', 'Siswa')?->id ?? '' }}'; openModal = 'create-user'" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold tracking-wider uppercase transition shadow-sm hover:shadow duration-150 self-end">
                                     + Tambah Siswa
                                 </button>
                             </div>
 
                             <div class="bg-white/70 dark:bg-slate-900/50 rounded-2xl border border-slate-200/65 dark:border-slate-800/60 overflow-hidden shadow-sm backdrop-blur-sm">
-                                <table class="w-full text-left border-collapse">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse">
                                     <thead>
                                         <tr class="bg-slate-50/50 dark:bg-slate-800/25 text-slate-450 dark:text-slate-500 uppercase text-[10px] tracking-wider font-semibold border-b border-slate-200/50 dark:border-slate-800/60">
                                             <th class="py-3 px-6">Nama</th>
@@ -906,6 +913,7 @@
                                         @endforelse
                                     </tbody>
                                 </table>
+                                </div>
                             </div>
                         </div>
 
@@ -915,13 +923,14 @@
                     <div x-show="activeTab === 'kelas'" class="space-y-6" x-cloak>
                         <div class="flex justify-between items-center">
                             <h3 class="font-display font-bold text-xl text-slate-900 dark:text-slate-100">Manajemen Kelas / Ruang Kelas</h3>
-                            <button @click="openModal = 'create-kelas'" class="px-4 py-2 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold tracking-wider uppercase transition shadow-sm hover:shadow duration-150">
+                            <button type="button" @click="openModal = 'create-kelas'" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold tracking-wider uppercase transition shadow-sm hover:shadow duration-150">
                                 + Tambah Kelas Baru
                             </button>
                         </div>
 
                         <div class="bg-white/70 dark:bg-slate-900/50 rounded-2xl border border-slate-200/65 dark:border-slate-800/60 overflow-hidden shadow-sm backdrop-blur-sm">
-                            <table class="w-full text-left border-collapse">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
                                 <thead>
                                     <tr class="bg-slate-50/50 dark:bg-slate-800/25 text-slate-450 dark:text-slate-500 uppercase text-[10px] tracking-wider font-semibold border-b border-slate-200/50 dark:border-slate-800/60">
                                         <th class="py-3 px-6">Nama Kelas</th>
@@ -956,7 +965,7 @@
                                                             </button>
                                                         </form>
                                                     </div>
-                                                    <button @click="editClass = { id: '{{ $c->id }}', class_name: '{{ addslashes($c->class_name) }}', wali_kelas_id: '{{ $c->wali_kelas_id ?? '' }}' }; openModal = 'edit-kelas'" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                                                    <button type="button" @click="editKelas.id = '{{ $c->id }}'; editKelas.class_name = '{{ addslashes($c->class_name) }}'; editKelas.wali_kelas_id = '{{ $c->wali_kelas_id ?? '' }}'; openModal = 'edit-kelas-modal'" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
                                                         Edit
                                                     </button>
                                                     <form action="/web/kelas/{{ $c->id }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kelas ini? Semua siswa dan mata pelajaran di kelas ini akan dipindahkan ke kelas umum.')" class="inline">
@@ -978,13 +987,14 @@
                                     @endforelse
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Modal: Create User -->
-                    <div x-show="openModal === 'create-user'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-sm" x-cloak>
+                    <div x-show="openModal === 'create-user'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-955/60 backdrop-blur-sm" x-cloak>
                         <div @click.away="openModal = null" 
-                             class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4">
+                             class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                             <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-850 pb-3">
                                 <h4 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Tambah User Baru</h4>
                                 <button @click="openModal = null" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">&times;</button>
@@ -1048,7 +1058,7 @@
             
             <!-- Modal 1: Create Mata Pelajaran -->
             <div x-show="openModal === 'create-mapel'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-sm" x-cloak>
-                <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4">
+                <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                     <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-850 pb-3">
                         <h4 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Tambah Mata Pelajaran</h4>
                         <button @click="openModal = null" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">&times;</button>
@@ -1096,7 +1106,7 @@
 
             <!-- Modal 2: Upload Materi -->
             <div x-show="openModal === 'upload-materi'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-955/60 backdrop-blur-sm" x-cloak>
-                <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4">
+                <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                     <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-850 pb-3">
                         <h4 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Unggah Materi Ajar</h4>
                         <button @click="openModal = null" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">&times;</button>
@@ -1228,10 +1238,10 @@
             </div>
 
             <!-- Modal: Edit User -->
-            <div x-show="openModal === 'edit-user'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-sm" x-cloak>
+            <div x-show="openModal === 'edit-user'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-955/60 backdrop-blur-sm" x-cloak>
                 <div @click.away="openModal = null" 
                      x-data="{ roles: @js($roles), classes: @js($classes) }"
-                     class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4">
+                     class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                     <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-850 pb-3">
                         <h4 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Edit Pengguna</h4>
                         <button @click="openModal = null" class="text-slate-400 hover:text-slate-655 dark:hover:text-slate-200">&times;</button>
@@ -1289,9 +1299,12 @@
                             </button>
                         </div>
                     </form>
-                       <!-- Modal: Edit Mata Pelajaran -->
+                </div>
+            </div>
+
+            <!-- Modal: Edit Mata Pelajaran -->
             <div x-show="openModal === 'edit-mapel'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-955/60 backdrop-blur-sm" x-cloak>
-                <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl shadow-2xl p-6 space-y-4">
+                <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                     <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-850 pb-3">
                         <h4 class="font-display font-bold text-lg text-slate-900 dark:text-slate-100">Edit Mata Pelajaran</h4>
                         <button @click="openModal = null" class="text-slate-400 hover:text-slate-655 dark:hover:text-slate-200">&times;</button>
@@ -1340,7 +1353,7 @@
  
             <!-- Modal: Create Kelas -->
             <div x-show="openModal === 'create-kelas'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-955/60 backdrop-blur-sm" x-cloak>
-                <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl shadow-2xl p-6 space-y-4">
+                <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                     <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-855 pb-3">
                         <h4 class="font-display font-bold text-lg text-slate-900 dark:text-slate-100">Tambah Kelas Baru</h4>
                         <button @click="openModal = null" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">&times;</button>
@@ -1374,26 +1387,26 @@
             </div>
  
             <!-- Modal: Edit Kelas -->
-            <div x-show="openModal === 'edit-kelas'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-955/60 backdrop-blur-sm" x-cloak>
-                <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl shadow-2xl p-6 space-y-4">
-                    <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-855 pb-3">
+            <div x-show="openModal === 'edit-kelas-modal'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-sm" x-cloak>
+                <div @click.away="openModal = null" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+                    <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
                         <h4 class="font-display font-bold text-lg text-slate-900 dark:text-slate-100">Edit Nama Kelas</h4>
-                        <button @click="openModal = null" class="text-slate-400 hover:text-slate-650 dark:hover:text-slate-200">&times;</button>
+                        <button @click="openModal = null" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">&times;</button>
                     </div>
                     
-                    <form :action="'/web/kelas/' + editClass.id" method="POST" class="space-y-4">
+                    <form :action="'/web/kelas/' + editKelas.id" method="POST" class="space-y-4">
                         @csrf
                         @method('PUT')
                         <div>
                             <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Nama Kelas</label>
-                            <input type="text" name="class_name" x-model="editClass.class_name" required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-955 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <input type="text" name="class_name" x-model="editKelas.class_name" required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Wali Kelas</label>
-                            <select name="wali_kelas_id" x-model="editClass.wali_kelas_id" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-955 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <select name="wali_kelas_id" x-model="editKelas.wali_kelas_id" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                                 <option value="">-- Pilih Wali Kelas --</option>
                                 @foreach($teachers as $t)
-                                    <option value="{{ $t->id }}" :selected="editClass.wali_kelas_id == '{{ $t->id }}'">{{ $t->name }}</option>
+                                    <option value="{{ $t->id }}" :selected="editKelas.wali_kelas_id == '{{ $t->id }}'">{{ $t->name }}</option>
                                 @endforeach
                             </select>
                         </div>
